@@ -1,0 +1,22 @@
+---
+title: "Statistics & Quantitative Analytics Portfolio"
+---
+
+# Turning data into evidence for better decisions
+
+Portfolio of applied statistical research, quantitative risk analysis and data engineering projects.
+
+**University of Seville · Statistics**  
+Python · R · SQL · Quantitative Research
+
+## Featured project
+
+### Transaction Performance & Risk Analytics
+
+A reproducible audit of 15,000 simulated trades, covering performance after execution costs, drawdown, tail risk, segment comparisons and a time-ordered out-of-sample execution-routing experiment.
+
+- [Project overview](site/project-01.html)
+- [Interactive dashboard](site/dashboard.html)
+- [Research report](site/report.html)
+
+> All data are synthetic. Findings apply only to the simulated environment.

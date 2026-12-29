@@ -1,0 +1,26 @@
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "Transaction Performance & Risk Analytics"
+  navbar:
+    left:
+      - href: index.qmd
+        text: Portfolio
+      - href: project.qmd
+        text: Project 01
+      - href: site/dashboard.html
+        text: Dashboard
+      - href: report.qmd
+        text: Research report
+
+resources:
+  - site/**
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    code-fold: true
+    embed-resources: true

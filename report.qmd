@@ -1,0 +1,251 @@
+---
+title: "Transaction Performance & Risk Analytics"
+subtitle: "A quantitative audit and out-of-sample execution-routing experiment"
+author: "Statistics & Quantitative Analytics Portfolio"
+date: "2026-12-29"
+lang: en
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+::: {.callout-important}
+**Synthetic-data disclosure.** All transactions are simulated. The findings apply only to this constructed dataset. This is not a real broker statement, live-market backtest, investment recommendation or proof of a profitable trading system.
+:::
+
+## Executive summary
+
+This project audits 15,000 simulated trades from January 2025 to June 2026. It examines gross and net performance, execution frictions, tail risk, trade-level drawdown, segment differences and a cost-aware execution-routing policy.
+
+The routing rule is estimated only on the training period (2025), validated in Q1 2026, and evaluated once on the final holdout (Q2 2026). It selects the venue with the lowest weighted all-in transaction-cost rate within each market regime. The selected rule chooses Venue_A for all three simulated regimes.
+
+In the April–June 2026 test period, the policy reduces estimated execution costs by 667.57 synthetic currency units (16.71% of the observed cost base). The average saving is 0.2576 per trade and the daily-block bootstrap 95% interval is [0.2332, 0.2845]. The trading ledger remains loss-making after this improvement. This is an execution-efficiency result, not trading alpha.
+
+## Research questions
+
+1. Does a positive trade win rate imply positive net profitability?
+2. Which cost component dominates the transaction-cost stack?
+3. Do average returns differ across strategy, market regime and venue?
+4. Can a venue-routing rule learned from historical costs reduce future execution costs?
+5. Does the cost reduction persist on a time-ordered holdout?
+
+## Data and validation
+
+The dataset contains 15,000 transaction records, six anonymised assets, three venues, three strategies and three market regimes. `risk_unit` is used as the denominator for returns expressed in R.
+
+Long P&L equals `(exit_price - entry_price) × quantity`; short P&L equals `(entry_price - exit_price) × quantity`. Gross P&L less costs reconciles to net P&L subject to rounding.
+
+```{python}
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.stats import t as student_t
+
+df = pd.read_csv("data/synthetic_trades_15000.csv", parse_dates=["timestamp"]).sort_values("timestamp")
+assert len(df) == 15000
+assert df.trade_id.is_unique
+assert df.isna().sum().sum() == 0
+assert np.allclose(df.gross_pnl - df.total_costs, df.net_pnl, atol=0.011)
+print(f"Observations: {len(df):,}; duplicate IDs: {df.trade_id.duplicated().sum()}; missing cells: {df.isna().sum().sum()}")
+```
+
+## Overall performance and downside risk
+
+VaR is shown as a positive loss magnitude (absolute value of the relevant lower return quantile). CVaR is the average loss among observations at or below the 5% return quantile.
+
+```{python}
+gross_profit = df.loc[df.net_pnl > 0, "net_pnl"].sum()
+gross_loss = -df.loc[df.net_pnl < 0, "net_pnl"].sum()
+r = df.net_return_R.to_numpy()
+q05, q01 = np.quantile(r, [0.05, 0.01])
+equity = df.net_pnl.cumsum()
+drawdown = equity - np.maximum.accumulate(np.r_[0.0, equity.to_numpy()])[1:]
+pd.DataFrame({
+    "Metric": ["Trades","Gross P&L","Execution costs","Net P&L","Win rate",
+               "Profit factor","Mean net return (R)","Median net return (R)",
+               "Maximum trade-level drawdown","5% VaR (R loss)","5% CVaR (R loss)","1% VaR (R loss)"],
+    "Value": [len(df),df.gross_pnl.sum(),df.total_costs.sum(),df.net_pnl.sum(),
+              (df.net_pnl>0).mean(),gross_profit/gross_loss,r.mean(),np.median(r),
+              drawdown.min(),-q05,-r[r<=q05].mean(),-q01]
+})
+```
+
+```{python}
+plt.figure(figsize=(10,5))
+plt.plot(df.timestamp,equity)
+plt.axhline(0,linewidth=.8)
+plt.title("Cumulative realised trade-level net P&L")
+plt.xlabel("Date"); plt.ylabel("Synthetic currency units")
+plt.tight_layout()
+```
+
+The curve is a cumulative realised-trade ledger, not mark-to-market portfolio equity. Simultaneous open positions, intratrade price paths, cash balances and portfolio capital constraints are not represented.
+
+## Cost decomposition
+
+```{python}
+costs = df[["commission","slippage","extra_friction"]].sum().sort_values(ascending=False)
+pd.DataFrame({"Cost component":costs.index,"Total":costs.values,"Share (%)":100*costs.values/costs.sum()})
+```
+
+Slippage is the largest component of the recorded cost stack in this simulation. It is a candidate for further investigation, not proof that a venue change would improve real-world execution.
+
+## Segment comparisons
+
+The tables below are descriptive. Differences in segment composition can confound raw comparisons.
+
+```{python}
+def seg_summary(g):
+    return pd.Series({
+        "Trades":len(g),"Net P&L":g.net_pnl.sum(),
+        "Win rate":(g.net_pnl>0).mean(),
+        "Mean net return (R)":g.net_return_R.mean(),
+        "Total costs":g.total_costs.sum()
+    })
+df.groupby("strategy").apply(seg_summary, include_groups=False).round(4)
+```
+
+```{python}
+df.groupby("market_condition").apply(seg_summary, include_groups=False).round(4)
+```
+
+
+## Statistical comparisons across segments
+
+Pairwise differences in mean net return per R are assessed using Welch's unequal-variance t-test. Holm's step-down procedure adjusts p-values across the nine pairwise comparisons of venues, strategies and market regimes.
+
+```{python}
+test_rows = []
+for factor in ["venue", "strategy", "market_condition"]:
+    levels = sorted(df[factor].unique())
+    for i in range(len(levels)):
+        for j in range(i+1, len(levels)):
+            a = df.loc[df[factor] == levels[i], "net_return_R"].to_numpy()
+            b = df.loc[df[factor] == levels[j], "net_return_R"].to_numpy()
+            va, vb = np.var(a, ddof=1), np.var(b, ddof=1)
+            se = np.sqrt(va/len(a) + vb/len(b))
+            t = (a.mean()-b.mean())/se
+            nu = (va/len(a)+vb/len(b))**2 / ((va/len(a))**2/(len(a)-1)+(vb/len(b))**2/(len(b)-1))
+            p = 2*student_t.sf(abs(t), nu)
+            test_rows.append([factor, levels[i], levels[j], a.mean()-b.mean(), p])
+tests = pd.DataFrame(test_rows, columns=["Factor","Group 1","Group 2","Mean difference (R)","p"])
+order = np.argsort(tests.p.to_numpy())
+p_sorted = tests.p.to_numpy()[order]
+p_adj = np.maximum.accumulate(np.minimum(1, (len(p_sorted)-np.arange(len(p_sorted)))*p_sorted))
+holm = np.empty(len(p_adj)); holm[order] = p_adj
+tests["Holm-adjusted p"] = holm
+tests["Significant at 5%"] = tests["Holm-adjusted p"] < .05
+tests.round(5)
+```
+
+No pairwise venue difference remains significant after Holm correction. All three strategy comparisons remain significant; Volatile differs from Calm and Normal, while Calm and Normal do not differ significantly after correction. These are associations in the simulated data, not causal findings.
+
+## Execution-routing optimisation
+
+### Policy estimation
+
+The weighted cost rate is defined as:
+
+`sum(total_costs) / sum(quantity × entry_price)`
+
+The training set covers 1 January–31 December 2025. For each market regime, select the venue with the lowest training-period rate. The frozen policy is applied to validation (January–March 2026) and test (April–June 2026).
+
+```{python}
+train_end = pd.Timestamp("2025-12-31 23:59:59")
+validation_end = pd.Timestamp("2026-03-31 23:59:59")
+df["period"] = np.where(df.timestamp<=train_end,"Train",
+                np.where(df.timestamp<=validation_end,"Validation","Test"))
+df["notional"] = df.quantity * df.entry_price
+train = df[df.period=="Train"].copy()
+rates = (train.groupby(["market_condition","venue"])
+         .agg(total_cost=("total_costs","sum"),total_notional=("notional","sum"))
+         .reset_index())
+rates["cost_rate"] = rates.total_cost / rates.total_notional
+policy = (rates.sort_values(["market_condition","cost_rate"])
+          .groupby("market_condition",as_index=False).first()
+          .rename(columns={"venue":"selected_venue","cost_rate":"selected_cost_rate"}))
+policy[["market_condition","selected_venue","selected_cost_rate"]]
+```
+
+### Out-of-sample evaluation
+
+The routing counterfactual changes execution costs only; it holds gross trade P&L constant. It assumes every venue is available for every trade and does not model capacity, queue position, latency, slippage conditional on order size, market impact or rejected fills.
+
+```{python}
+df = df.merge(policy[["market_condition","selected_venue","selected_cost_rate"]],
+              on="market_condition",how="left",validate="many_to_one")
+df["routed_cost"] = df.notional * df.selected_cost_rate
+df["routed_net_pnl"] = df.gross_pnl - df.routed_cost
+df["saving"] = df.total_costs - df.routed_cost
+df["routed_R"] = df.routed_net_pnl / df.risk_unit
+
+def eval_row(g):
+    return pd.Series({
+        "Trades":len(g),
+        "Baseline net P&L":g.net_pnl.sum(),
+        "Routed net P&L":g.routed_net_pnl.sum(),
+        "Baseline costs":g.total_costs.sum(),
+        "Routed estimated costs":g.routed_cost.sum(),
+        "Estimated savings":g.saving.sum(),
+        "Mean saving / trade":g.saving.mean()
+    })
+evaluation = df.groupby("period").apply(eval_row,include_groups=False)
+evaluation.round(3)
+```
+
+```{python}
+test = df[df.period=="Test"].copy()
+test["trade_date"] = test.timestamp.dt.date
+daily = test.groupby("trade_date").agg(saving=("saving","sum"),trades=("trade_id","size"))
+daily["saving_per_trade"] = daily.saving / daily.trades
+rng = np.random.default_rng(20261229)
+values = daily.saving_per_trade.to_numpy()
+boot = np.array([rng.choice(values,len(values),replace=True).mean() for _ in range(5000)])
+ci = np.quantile(boot,[.025,.975])
+pd.DataFrame([{
+    "Test trades":len(test),
+    "Mean saving / trade":test.saving.mean(),
+    "Daily-block bootstrap 95% CI lower":ci[0],
+    "Daily-block bootstrap 95% CI upper":ci[1],
+    "Share of days with positive savings":(daily.saving>0).mean()
+}]).round(4)
+```
+
+```{python}
+base_month = test.set_index("timestamp").resample("MS").net_pnl.sum()
+route_month = test.set_index("timestamp").resample("MS").routed_net_pnl.sum()
+plt.figure(figsize=(9,5))
+x=np.arange(len(base_month))
+plt.bar(x-.18,base_month,width=.36,label="Baseline")
+plt.bar(x+.18,route_month,width=.36,label="Cost-routed")
+plt.xticks(x,base_month.index.strftime("%Y-%m"))
+plt.title("Test-period monthly net P&L")
+plt.ylabel("Synthetic currency units"); plt.legend(); plt.tight_layout()
+```
+
+### Interpretation
+
+The policy's test-period estimated savings are 667.57 synthetic units, equal to 16.71% of baseline test costs. Mean savings per trade are 0.2576, with a 95% daily-block bootstrap interval of [0.2332, 0.2845]. The portfolio remains loss-making: this rule reduces cost leakage but does not create positive gross performance.
+
+## Statistical interpretation and limitations
+
+- The routing policy is fitted on training-period costs only and frozen before validation and test.
+- The bootstrap resamples daily average savings, partially allowing for within-day dependence.
+- The counterfactual assumes all venues are available and omits capacity, queue position, latency, market impact and fill-probability differences.
+- Cost estimates are historical synthetic averages, not executable quotes.
+- Gross trade outcomes are held constant when evaluating alternative routing.
+- All conclusions are conditional on this synthetic data-generating process.
+- Real trading data may exhibit serial dependence and clustering; block bootstrap or clustered inference should be used.
+
+## Conclusion
+
+The project demonstrates data-quality controls, financial accounting reconciliation, net performance and tail-risk metrics, segment analysis, and a time-ordered execution-cost optimisation experiment. The portfolio value lies in transparent assumptions, reproducibility and honest interpretation—not a claim of real-market profitability.

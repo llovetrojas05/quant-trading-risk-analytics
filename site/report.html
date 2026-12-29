@@ -1,0 +1,278 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Research Report — Transaction Performance & Risk</title><style>
+:root{--ink:#17243a;--muted:#607087;--line:#e4e9f0;--paper:#f5f7fb;--white:#fff;--navy:#101c32;--blue:#2456a6;--teal:#187c78;--amber:#b77818;--red:#b54747}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.top{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:17px max(24px,calc((100vw - 1160px)/2));background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{font-weight:800;letter-spacing:-.02em;color:var(--ink)}nav{display:flex;gap:20px;flex-wrap:wrap;font-size:.92rem}nav a{color:#485a72}
+.hero{background:radial-gradient(circle at 85% 12%,#284978 0,#172d4d 35%,#101c32 75%);color:white;padding:76px max(24px,calc((100vw - 1160px)/2)) 70px}
+.eyebrow{text-transform:uppercase;letter-spacing:.15em;font-size:.75rem;font-weight:800;color:#9eb9e1}.hero h1{font-size:clamp(2.4rem,5vw,4.35rem);line-height:1.04;letter-spacing:-.045em;max-width:900px;margin:15px 0}.hero p{max-width:770px;color:#d9e3f0;font-size:1.12rem}
+.pill{display:inline-block;border:1px solid rgba(255,255,255,.24);border-radius:100px;padding:5px 11px;font-size:.78rem;color:#e4edf9;margin:6px 6px 0 0}
+.wrap{max-width:1160px;margin:auto;padding:38px 24px 70px}.section{margin:28px 0}.section h2{font-size:1.75rem;letter-spacing:-.025em;margin:0 0 14px}.section-intro{color:var(--muted);max-width:850px;margin:0 0 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 8px 26px rgba(19,37,65,.04)}
+.card h3{margin:5px 0 8px;font-size:1.12rem}.card p{margin:0;color:var(--muted)}.kpi{font-size:1.75rem;font-weight:800;letter-spacing:-.035em;margin-top:8px}.kpi-label{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:23px;margin:18px 0}
+.panel h2,.panel h3{margin-top:0}.panel p{color:#41536a}.callout{border-left:4px solid var(--amber);background:#fff8ec;border-radius:8px;padding:15px 18px;color:#775018;margin:22px 0}
+.btn{display:inline-block;padding:11px 16px;border-radius:9px;background:var(--blue);color:white;font-weight:700;margin:5px 8px 5px 0}.btn.secondary{background:#e8eef7;color:#23436d}.btn:hover{text-decoration:none;filter:brightness(.97)}
+img.chart{width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}figure{margin:14px 0}figcaption{font-size:.82rem;color:var(--muted);margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin:14px 0}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{background:#f4f7fb;color:#43546d;font-weight:750}
+.small{font-size:.85rem;color:var(--muted)}.tag{display:inline-block;background:#eaf0f8;color:#274d7b;border-radius:100px;padding:3px 9px;font-size:.76rem;font-weight:700}
+footer{padding:25px;text-align:center;color:#718096;font-size:.85rem;border-top:1px solid var(--line);background:#fff}
+@media(max-width:650px){.top{align-items:flex-start;flex-direction:column}.hero{padding-top:48px}.wrap{padding:24px 15px 50px}nav{gap:12px}}
+
+body{margin:0;background:#f5f7fb;color:#17243a;font:16px/1.65 Inter,system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:30px 22px 65px}.report-hero{background:#101c32;color:#fff;padding:56px max(22px,calc((100vw - 1050px)/2))}
+.report-hero h1{font-size:clamp(2rem,4vw,3rem);line-height:1.1;margin:.5rem 0}.report-hero p{color:#d5e0ee}
+section{background:#fff;border:1px solid #e4e9f0;border-radius:15px;padding:24px;margin:18px 0}
+h2{margin-top:0;font-size:1.45rem}h3{margin:22px 0 8px}table{border-collapse:collapse;width:100%;font-size:.9rem;margin:14px 0}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid #e5eaf1}th{background:#f4f7fb}
+figure{margin:14px 0}figure img{width:100%;height:auto;border-radius:10px;border:1px solid #e4e9f0}
+figcaption{font-size:.82rem;color:#68788e}.warning{border-left:4px solid #b77818;background:#fff8ec;padding:14px 17px;border-radius:8px;color:#775018}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.k{border:1px solid #e4e9f0;border-radius:12px;padding:14px}.k strong{display:block;font-size:1.4rem}
+small{color:#63738a}
+</style></head><body>
+<div class="top"><a class="brand" href="index.html">STATISTICS / QUANT PORTFOLIO</a>
+<nav><a href="index.html">Home</a><a href="project-01.html">Project 01</a><a href="dashboard.html">Dashboard</a><a href="report.html">Research report</a></nav></div>
+<header class="report-hero"><div class="eyebrow">Quantitative research report</div><h1>Transaction Performance &amp; Risk Analytics</h1><p>A quantitative audit of a synthetic trading ledger and an out-of-sample execution-routing experiment.</p></header>
+<main><div class="warning"><strong>Synthetic-data disclosure.</strong> The transaction history is simulated. These results are not real trading performance, a live-market backtest or investment advice.</div>
+<section><h2>Executive summary</h2><p>This report evaluates 15,000 simulated trades from January 2025 to June 2026. It combines data validation, net performance measurement, execution-cost analysis, tail-risk metrics, segment comparisons and a time-ordered venue-routing experiment.</p>
+<div class="kpis"><div class="k"><small>Training observations</small><strong>9,929</strong></div><div class="k"><small>Validation observations</small><strong>2,480</strong></div><div class="k"><small>Test observations</small><strong>2,591</strong></div><div class="k"><small>Test cost savings</small><strong>667.57</strong></div></div></section>
+<section><h2>1. Data quality and accounting</h2><p>The transaction ledger uses anonymised assets, venues, strategies and market-regime labels. Data checks cover unique trade IDs, missing values, positive price/quantity fields, price-to-P&amp;L reconciliation and gross P&amp;L less costs to net P&amp;L. The checked dataset contains 15,000 records, no duplicate IDs and no missing cells.</p><p>All monetary values are synthetic units. The dataset does not represent a broker statement or actual exchange fills.</p></section>
+<section><h2>2. Optimisation design</h2><p>The policy is trained on 2025 data only. For each venue and market regime, it estimates a weighted cost rate, defined as total execution costs divided by total traded notional. The cheapest venue is selected within each regime. That policy is frozen before evaluation on Q1 2026 validation and Q2 2026 test data.</p><h3>Venue cost rates estimated on training data</h3><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Regime</th>
+      <th>Venue</th>
+      <th>Trades</th>
+      <th>Estimated cost rate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calm</td>
+      <td>Venue_A</td>
+      <td>1,177.00000</td>
+      <td>0.00058</td>
+    </tr>
+    <tr>
+      <td>Calm</td>
+      <td>Venue_B</td>
+      <td>749.00000</td>
+      <td>0.00075</td>
+    </tr>
+    <tr>
+      <td>Calm</td>
+      <td>Venue_C</td>
+      <td>489.00000</td>
+      <td>0.00101</td>
+    </tr>
+    <tr>
+      <td>Normal</td>
+      <td>Venue_A</td>
+      <td>2,666.00000</td>
+      <td>0.00068</td>
+    </tr>
+    <tr>
+      <td>Normal</td>
+      <td>Venue_B</td>
+      <td>1,777.00000</td>
+      <td>0.00085</td>
+    </tr>
+    <tr>
+      <td>Normal</td>
+      <td>Venue_C</td>
+      <td>1,101.00000</td>
+      <td>0.00110</td>
+    </tr>
+    <tr>
+      <td>Volatile</td>
+      <td>Venue_A</td>
+      <td>955.00000</td>
+      <td>0.00089</td>
+    </tr>
+    <tr>
+      <td>Volatile</td>
+      <td>Venue_B</td>
+      <td>634.00000</td>
+      <td>0.00104</td>
+    </tr>
+    <tr>
+      <td>Volatile</td>
+      <td>Venue_C</td>
+      <td>381.00000</td>
+      <td>0.00130</td>
+    </tr>
+  </tbody>
+</table><h3>Frozen policy</h3><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Regime</th>
+      <th>Selected venue</th>
+      <th>Training cost rate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Calm</td>
+      <td>Venue_A</td>
+      <td>0.00058</td>
+    </tr>
+    <tr>
+      <td>Normal</td>
+      <td>Venue_A</td>
+      <td>0.00068</td>
+    </tr>
+    <tr>
+      <td>Volatile</td>
+      <td>Venue_A</td>
+      <td>0.00089</td>
+    </tr>
+  </tbody>
+</table>
+<p>The selected venue is Venue_A for Calm, Normal and Volatile regimes in this simulated dataset.</p></section>
+<section><h2>3. Out-of-sample results</h2><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Period</th>
+      <th>Trades</th>
+      <th>Baseline net P&amp;L</th>
+      <th>Routed net P&amp;L</th>
+      <th>Estimated savings</th>
+      <th>Baseline costs</th>
+      <th>Routed estimated costs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Train</td>
+      <td>9,929.00</td>
+      <td>-113,769.89</td>
+      <td>-111,233.68</td>
+      <td>2,536.21</td>
+      <td>15,407.27</td>
+      <td>12,871.06</td>
+    </tr>
+    <tr>
+      <td>Validation</td>
+      <td>2,480.00</td>
+      <td>-38,831.62</td>
+      <td>-38,192.70</td>
+      <td>638.92</td>
+      <td>3,970.12</td>
+      <td>3,331.20</td>
+    </tr>
+    <tr>
+      <td>Test</td>
+      <td>2,591.00</td>
+      <td>-24,809.57</td>
+      <td>-24,142.00</td>
+      <td>667.57</td>
+      <td>3,995.06</td>
+      <td>3,327.49</td>
+    </tr>
+  </tbody>
+</table><p>On the final test period, estimated costs fall from 3,995.06 to 3,327.49 synthetic units. This saves 667.57, or 16.71% of the observed test-period cost base.</p><figure><img src="figures/oos_equity_comparison.png" alt="Cumulative performance by chronological period and test-period routing policy."><figcaption>Cumulative performance by chronological period and test-period routing policy.</figcaption></figure><figure><img src="figures/test_cost_comparison.png" alt="Observed test costs versus estimated costs under the frozen routing policy."><figcaption>Observed test costs versus estimated costs under the frozen routing policy.</figcaption></figure><figure><img src="figures/test_pnl_comparison.png" alt="Baseline and cost-routed test-period net P&L."><figcaption>Baseline and cost-routed test-period net P&L.</figcaption></figure><figure><img src="figures/test_strategy_routing.png" alt="Baseline and routed P&L by strategy in the test period."><figcaption>Baseline and routed P&L by strategy in the test period.</figcaption></figure></section>
+<section><h2>4. Segment inference: Welch tests with Holm correction</h2>
+<p>Pairwise comparisons of mean net return in R use Welch's unequal-variance t-test. Holm's step-down method adjusts the nine tests across venue, strategy and market-regime comparisons.</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Factor</th>
+      <th>Group 1</th>
+      <th>Group 2</th>
+      <th>Mean difference (R)</th>
+      <th>p-value</th>
+      <th>Holm-adjusted p</th>
+      <th>Significant at 5%</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>venue</td>
+      <td>Venue_A</td>
+      <td>Venue_B</td>
+      <td>-0.02439</td>
+      <td>0.30150</td>
+      <td>0.90451</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>venue</td>
+      <td>Venue_A</td>
+      <td>Venue_C</td>
+      <td>-0.04820</td>
+      <td>0.08520</td>
+      <td>0.34081</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>venue</td>
+      <td>Venue_B</td>
+      <td>Venue_C</td>
+      <td>-0.02381</td>
+      <td>0.42349</td>
+      <td>0.90451</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>strategy</td>
+      <td>Strategy_A</td>
+      <td>Strategy_B</td>
+      <td>0.09932</td>
+      <td>0.00003</td>
+      <td>0.00016</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>strategy</td>
+      <td>Strategy_A</td>
+      <td>Strategy_C</td>
+      <td>0.18020</td>
+      <td>0.00000</td>
+      <td>0.00000</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>strategy</td>
+      <td>Strategy_B</td>
+      <td>Strategy_C</td>
+      <td>0.08088</td>
+      <td>0.00570</td>
+      <td>0.02849</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>market_condition</td>
+      <td>Calm</td>
+      <td>Normal</td>
+      <td>0.01250</td>
+      <td>0.43687</td>
+      <td>0.90451</td>
+      <td>No</td>
+    </tr>
+    <tr>
+      <td>market_condition</td>
+      <td>Calm</td>
+      <td>Volatile</td>
+      <td>0.39163</td>
+      <td>0.00000</td>
+      <td>0.00000</td>
+      <td>Yes</td>
+    </tr>
+    <tr>
+      <td>market_condition</td>
+      <td>Normal</td>
+      <td>Volatile</td>
+      <td>0.37914</td>
+      <td>0.00000</td>
+      <td>0.00000</td>
+      <td>Yes</td>
+    </tr>
+  </tbody>
+</table>
+<ul><li>No venue pair remains significant after correction.</li><li>All strategy pairwise differences remain significant.</li><li>Volatile differs from Calm and Normal; Calm versus Normal does not remain significant.</li></ul>
+<p><small>These results concern the simulated sample only. They are not causal estimates, and real market trades may require clustered inference or block resampling.</small></p></section><section><h2>5. Uncertainty around cost savings</h2><p>Uncertainty is assessed with a bootstrap that resamples daily average savings with replacement (5,000 replicates). Using days as resampling units partially accounts for within-day dependence rather than assuming every trade is independent.</p><table><tr><th>Test trades</th><th>Test days</th><th>Mean saving / trade</th><th>95% CI</th><th>Positive-saving days</th></tr>
+<tr><td>2,591</td><td>91</td><td>0.2576</td><td>[0.2332, 0.2845]</td><td>100.0%</td></tr></table><p>The interval is above zero in this synthetic experiment. It does not cover unmodelled execution effects such as queue position, latency, venue capacity, market impact or fill probability.</p></section>
+<section><h2>6. Interpretation</h2><ul><li>The routing policy reduces estimated execution costs on the test sample.</li><li>It does not change gross trade P&amp;L; only the cost estimate is changed.</li><li>Test-period net P&amp;L remains negative at -24,142.00 synthetic units.</li><li>Lower transaction costs are not the same as a profitable strategy or evidence of alpha.</li></ul></section>
+<section><h2>7. Limitations</h2><ul><li>All observations are synthetic, so the results are conditional on the simulation mechanism.</li><li>The counterfactual assumes every venue is available for every order.</li><li>It omits market impact, capacity constraints, latency, queue priority, rejects and fill uncertainty.</li><li>The drawdown is trade-ledger drawdown, not mark-to-market portfolio drawdown.</li><li>Real trading data may require time-series block bootstrap or clustered standard errors.</li></ul></section>
+<section><h2>8. Conclusion</h2><p>The case study demonstrates an auditable research workflow from transaction validation through execution-cost modelling and a chronological out-of-sample test. The result is a synthetic cost-efficiency improvement, not a profitable trading system. The portfolio value is the reproducible code, transparent assumptions and correct interpretation of limitations.</p><a class="btn" href="dashboard.html">Explore interactive dashboard</a><a class="btn secondary" href="project-01.html">Project overview</a></section>
+</main><footer>Quantitative Analytics Portfolio · Synthetic research case study</footer></body></html>

@@ -1,0 +1,4 @@
+market_condition,selected_venue,total_cost,total_notional,n_trades,selected_cost_rate
+Calm,Venue_A,1249.32,2156203.25427922,1177,0.0005794073436818113
+Normal,Venue_A,3387.33,5000907.49256511,2666,0.0006773430632412159
+Volatile,Venue_A,1589.15,1777165.97057778,955,0.0008942046079597994

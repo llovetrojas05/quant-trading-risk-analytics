@@ -1,0 +1,13 @@
+metric,value
+Trade count,15000.0
+Gross P&L,-154038.63
+Execution costs,23372.45
+Net P&L,-177411.08000000002
+Win rate,0.5125333333333333
+Mean net return (R),-0.11270989333333334
+Median net return (R),0.08205
+Profit Factor,0.8053103113729909
+Maximum trade-ledger drawdown,-182384.79999999993
+5% VaR (R loss),2.10352
+5% CVaR (R loss),3.2066232000000006
+1% VaR (R loss),3.757323

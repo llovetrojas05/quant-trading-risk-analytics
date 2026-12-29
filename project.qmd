@@ -1,0 +1,25 @@
+---
+title: "Project 01 — Transaction Performance & Risk Analytics"
+---
+
+# Transaction Performance & Risk Analytics
+
+This project investigates the difference between headline trading performance and realised net results after execution costs.
+
+## Research workflow
+
+1. Validate 15,000 simulated transactions and reconcile gross P&L, execution costs and net P&L.
+2. Measure win rate, Profit Factor, drawdown, VaR and CVaR.
+3. Compare strategy, venue and market-regime segments.
+4. Learn a venue-routing policy on 2025 data.
+5. Freeze the policy and test it on Q1/Q2 2026 validation and holdout periods.
+
+## Out-of-sample execution experiment
+
+The fixed routing policy reduced estimated test-period execution costs by 667.57 synthetic units (16.71%). The average saving was 0.2576 per trade; a 95% daily-block bootstrap interval was [0.2332, 0.2845].
+
+Net P&L remained negative. The experiment demonstrates cost efficiency, not trading alpha.
+
+[Open interactive dashboard](site/dashboard.html) · [Read report](site/report.html)
+
+> All transaction records are synthetic. The counterfactual assumes all venues are available and excludes important real-world execution constraints.

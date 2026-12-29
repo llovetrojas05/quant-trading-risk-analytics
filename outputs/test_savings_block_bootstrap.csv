@@ -1,0 +1,2 @@
+test_days,test_trades,mean_saving_per_trade,bootstrap_95_ci_low,bootstrap_95_ci_high,positive_saving_days_share,bootstrap_replicates
+91,2591,0.25764977552902935,0.23319082999562818,0.28446014399420916,1.0,5000
